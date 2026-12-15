@@ -6,8 +6,8 @@ import { extractErrorMessage } from "../core/errors";
 import type DateTreesPlugin from "../main";
 import type { DateTreeEntry } from "../types";
 import { openFileInNewTabOrFocusExistingTab } from "../ui/open-file";
-import { pick } from "../ui/picker";
-import { collectDateTreeErrors, validateDateTree } from "../core/validators";
+import { pickDateTree } from "../ui/pick-date-tree";
+import { validateDateTree } from "../core/validators";
 
 /**
  * Allows the user to pick a configured date tree, then ensure today's day file
@@ -17,37 +17,11 @@ import { collectDateTreeErrors, validateDateTree } from "../core/validators";
 async function pickDateTreeAndCreateTodaysNote(
   plugin: DateTreesPlugin,
 ): Promise<void> {
-  if (plugin.settings.trees.length === 0) {
-    new Notice("No date trees configured.");
+  // Ask which tree to use. If there's nothing to pick or the user cancelled,
+  // stop here.
+  const entry = await pickDateTree(plugin, "Today's note in date tree");
+  if (!entry) {
     return;
-  }
-
-  let entry: DateTreeEntry;
-  if (plugin.settings.trees.length === 1) {
-    // If there's only one date tree configured, we want to just create the note
-    // without prompting the user.
-    entry = plugin.settings.trees[0]!;
-  } else {
-    const choices = plugin.settings.trees.map((entry) => ({
-      entry,
-      errors: collectDateTreeErrors(plugin.app.vault, entry),
-    }));
-    const result = await pick(
-      plugin.app,
-      choices,
-      ({ entry }) => entry.folderPath,
-      {
-        placeholder: "Pick a date tree…",
-        title: "Today's note in date tree",
-        errors: ({ errors }) => errors,
-      },
-    );
-
-    if (result.wasCancelled) {
-      return;
-    }
-
-    entry = result.value.entry;
   }
 
   await createTodaysNoteInTree(plugin, entry);
