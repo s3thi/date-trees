@@ -2,6 +2,7 @@ import { Notice } from "obsidian";
 
 import { findLatestNote } from "../core/date-tree-navigation";
 import type DateTreesPlugin from "../main";
+import type { DateTreeEntry } from "../types";
 import { openFileInNewTabOrFocusExistingTab } from "../ui/open-file";
 import { pickDateTree } from "../ui/pick-date-tree";
 
@@ -16,6 +17,23 @@ async function pickDateTreeAndOpenLatestNote(
   // stop here.
   const entry = await pickDateTree(plugin, "Latest note in date tree");
   if (!entry) {
+    return;
+  }
+
+  await openLatestNoteInTree(plugin, entry);
+}
+
+/**
+ * Opens the day note with the latest date in the given date tree. Shows a
+ * notice instead when the tree is missing or has no day notes.
+ */
+async function openLatestNoteInTree(
+  plugin: DateTreesPlugin,
+  entry: DateTreeEntry,
+): Promise<void> {
+  // If this tree was removed from the settings, tell the user and stop here.
+  if (!plugin.settings.trees.includes(entry)) {
+    new Notice(`Date tree is no longer configured: ${entry.folderPath}`);
     return;
   }
 
@@ -35,4 +53,4 @@ async function pickDateTreeAndOpenLatestNote(
   await openFileInNewTabOrFocusExistingTab(plugin.app.workspace, result.note);
 }
 
-export { pickDateTreeAndOpenLatestNote };
+export { pickDateTreeAndOpenLatestNote, openLatestNoteInTree };
