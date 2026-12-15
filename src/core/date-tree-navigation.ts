@@ -174,6 +174,80 @@ function findChronologicallyAdjacentNote(
 }
 
 /**
+ * Describes the outcome of looking for the latest day note in a tree.
+ */
+type LatestNoteResult =
+  | { status: "found"; note: TFile }
+  | { status: "invalid-tree" }
+  | { status: "no-notes" };
+
+/**
+ * Finds the day note with the latest date in `tree`. Reports whether the tree
+ * is invalid or has no day notes.
+ *
+ * If several notes share the latest date, the first path in character order
+ * wins.
+ */
+function findLatestNote(vault: Vault, tree: DateTreeEntry): LatestNoteResult {
+  // Find this date tree's root folder.
+  const dateTreeRoot =
+    tree.folderPath === "/"
+      ? vault.getRoot()
+      : vault.getAbstractFileByPath(tree.folderPath);
+
+  if (!(dateTreeRoot instanceof TFolder)) {
+    return { status: "invalid-tree" };
+  }
+
+  // Visit every note inside the tree's year and month folders, using
+  // Obsidian's in-memory children.
+  let latestNote: TFile | null = null;
+  let latestDate: CalendarDate | null = null;
+  for (const yearFolder of dateTreeRoot.children) {
+    if (!(yearFolder instanceof TFolder)) {
+      continue;
+    }
+
+    for (const monthFolder of yearFolder.children) {
+      if (!(monthFolder instanceof TFolder)) {
+        continue;
+      }
+
+      for (const file of monthFolder.children) {
+        if (!(file instanceof TFile)) {
+          continue;
+        }
+
+        // Skip files that aren't valid day notes in this tree.
+        const date = validateAndExtractNoteDate(dateTreeRoot, file);
+        if (date === null) {
+          continue;
+        }
+
+        // Keep the later date. If two notes share that date, keep the note
+        // whose path comes first in character order.
+        const comparison =
+          latestDate === null ? 1 : compareDates(date, latestDate);
+        if (
+          comparison > 0 ||
+          (comparison === 0 &&
+            latestNote !== null &&
+            file.path < latestNote.path)
+        ) {
+          latestNote = file;
+          latestDate = date;
+        }
+      }
+    }
+  }
+
+  // Return the latest note, or report that the tree has no day notes.
+  return latestNote === null
+    ? { status: "no-notes" }
+    : { status: "found", note: latestNote };
+}
+
+/**
  * Returns the note's calendar date, or `null` if it isn't a valid day note in
  * this date tree. Reads numeric year, month, and day values without a time
  * zone.
@@ -256,4 +330,4 @@ function compareDates(left: CalendarDate, right: CalendarDate): number {
   return left.day - right.day;
 }
 
-export { findOlderNote, findNewerNote };
+export { findOlderNote, findNewerNote, findLatestNote };

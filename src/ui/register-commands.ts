@@ -2,6 +2,7 @@ import type DateTreesPlugin from "../main";
 import { pickFolderAndMarkAsDateTree } from "../commands/mark-date-tree";
 import { pickFolderAndUnmarkAsDateTree } from "../commands/unmark-date-tree";
 import { pickDateTreeAndCreateTodaysNote } from "../commands/create-todays-note";
+import { pickDateTreeAndOpenLatestNote } from "../commands/open-latest-note";
 import { goToChronologicallyAdjacentNote } from "../commands/navigate-date-tree";
 import { runCommand } from "./run-command";
 
@@ -27,6 +28,14 @@ function registerCommands(plugin: DateTreesPlugin) {
     name: "Open today's note…",
     callback: () => {
       runCommand(() => pickDateTreeAndCreateTodaysNote(plugin));
+    },
+  });
+
+  plugin.addCommand({
+    id: "open-latest-note",
+    name: "Open latest note…",
+    callback: () => {
+      runCommand(() => pickDateTreeAndOpenLatestNote(plugin));
     },
   });
 
